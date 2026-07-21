@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>מנהל על הדופק — מהנתון לפעולה ב־10 דקות</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <noscript>
+    <div class="noscript-banner">המערכת דורשת JavaScript. אנא הפעל JavaScript בדפדפן ופתח מחדש את הקובץ.</div>
+  </noscript>
+
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-title-row">
+        <h1>מנהל על הדופק</h1>
+        <svg class="dna-helix" viewBox="0 0 64 28" aria-hidden="true" focusable="false">
+          <line class="dna-rung" x1="9"  y1="8" x2="9"  y2="20"></line>
+          <line class="dna-rung" x1="32" y1="5" x2="32" y2="23"></line>
+          <line class="dna-rung" x1="55" y1="8" x2="55" y2="20"></line>
+          <path class="dna-s1" d="M2 3 C 14 3, 18 25, 32 25 C 46 25, 50 3, 62 3"></path>
+          <path class="dna-s2" d="M2 25 C 14 25, 18 3, 32 3 C 46 3, 50 25, 62 25"></path>
+        </svg>
+        <svg class="pulse-line" viewBox="0 0 120 28" aria-hidden="true" focusable="false">
+          <polyline points="0,14 34,14 42,14 48,4 56,24 62,10 66,14 120,14"
+                    fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round"></polyline>
+        </svg>
+      </div>
+      <p class="brand-subtitle">מהנתון לפעולה ב־10 דקות</p>
+    </div>
+
+    <div class="app-controls">
+      <label class="date-field">
+        <span>תאריך הדוח</span>
+        <input type="date" id="dateInput" aria-label="בחירת תאריך הדוח">
+      </label>
+      <button type="button" class="btn btn-ghost" id="btnBriefing" aria-label="הדפסת תדריך בוקר מקוצר בעמוד אחד">תדריך בוקר</button>
+      <label class="anon-field" title="בהדפסת תדריך בוקר לצוות — הצגת ראשי תיבות במקום שמות מלאים">
+        <input type="checkbox" id="anonBriefing">
+        <span>תדריך אנונימי</span>
+      </label>
+      <button type="button" class="btn btn-ghost" id="btnPrint">הדפסת דוח</button>
+      <button type="button" class="btn btn-ghost" id="btnImport">ייבוא נתונים</button>
+      <button type="button" class="btn btn-ghost" id="btnTemplate" aria-label="הורדת קובץ תבנית CSV לדוגמה">הורדת תבנית CSV</button>
+      <button type="button" class="btn btn-danger-ghost" id="btnReset">איפוס נתוני הדגמה</button>
+      <input type="file" id="fileInput" accept=".csv,text/csv" class="visually-hidden" aria-hidden="true" tabindex="-1">
+    </div>
+  </header>
+
+  <p class="print-only print-date" id="printDateLine"></p>
+
+  <main class="app-main" id="appMain">
+
+    <!-- שורת המוקד: המסקנה במילים, לפני כל מספר -->
+    <section class="focus-bar" aria-labelledby="focusTitle">
+      <h2 class="visually-hidden" id="focusTitle">מוקד היום</h2>
+      <p class="focus-line" id="focusLine"></p>
+      <button type="button" class="legend-toggle screen-only" id="btnLegend" aria-expanded="false" aria-controls="legendBox">מקרא</button>
+    </section>
+
+    <!-- דורשים תשומת לב היום — מבוסס פרט -->
+    <div class="attention-strip" id="attentionStrip" aria-labelledby="attentionLabel" hidden>
+      <span class="attention-label" id="attentionLabel">דורשים תשומת לב היום</span>
+      <div class="attention-chips" id="attentionChips"></div>
+    </div>
+
+    <!-- מקרא רמזור -->
+    <div class="legend" id="legendBox" role="note" aria-label="מקרא צבעי הרמזור" hidden>
+      <span class="legend-item"><span class="dot dot-green" aria-hidden="true"></span>תקין — עומד ביעד</span>
+      <span class="legend-item"><span class="dot dot-yellow" aria-hidden="true"></span>תשומת לב — עד 10% מתחת ליעד</span>
+      <span class="legend-item"><span class="dot dot-red" aria-hidden="true"></span>דורש פעולה — יותר מ־10% מתחת ליעד</span>
+      <span class="legend-item"><span class="dot dot-gray" aria-hidden="true"></span>אין נתון</span>
+    </div>
+
+    <!-- כרטיסי מדדים -->
+    <section class="section" aria-labelledby="metricsTitle">
+      <h2 class="section-title" id="metricsTitle">מדדי הצוות ליום שנבחר</h2>
+      <div class="metric-cards" id="metricCards"></div>
+    </section>
+
+    <!-- מעקבי חניכה שהגיע מועדם -->
+    <section class="section followup-section" id="followUpSection" aria-labelledby="followUpTitle" hidden>
+      <h2 class="section-title" id="followUpTitle">מעקבי חניכה שהגיע מועדם <span class="followup-count" id="followUpCount"></span></h2>
+      <div class="followup-list" id="followUpList"></div>
+    </section>
+
+    <!-- תובנות -->
+    <section class="section" aria-labelledby="insightsTitle">
+      <h2 class="section-title" id="insightsTitle">תובנות ניהוליות להיום</h2>
+      <div class="insights" id="insightsList"></div>
+    </section>
+
+    <!-- פעולות המנהל -->
+    <section class="section" aria-labelledby="actionsTitle">
+      <h2 class="section-title" id="actionsTitle">פעולות המנהל להיום</h2>
+      <div class="table-wrap">
+        <table class="data-table actions-table">
+          <thead>
+            <tr>
+              <th scope="col">עדיפות</th>
+              <th scope="col">עובד / נושא</th>
+              <th scope="col">סיבת הפעולה</th>
+              <th scope="col">הפעולה המומלצת</th>
+              <th scope="col">אחראי</th>
+              <th scope="col">סטטוס</th>
+              <th scope="col">מועד</th>
+            </tr>
+          </thead>
+          <tbody id="actionsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- טבלת עובדים -->
+    <section class="section" aria-labelledby="employeesTitle" data-briefing="hide">
+      <h2 class="section-title" id="employeesTitle">טבלת עובדים</h2>
+      <div class="table-wrap">
+        <table class="data-table employees-table" id="employeeTable">
+          <thead>
+            <tr id="employeeTableHead"></tr>
+          </thead>
+          <tbody id="employeeTableBody"></tbody>
+        </table>
+      </div>
+      <p class="table-hint screen-only">לחיצה על שורת עובד או על כפתור "כרטיס חניכה" תפתח כרטיס חניכה אישי. ניתן למיין בלחיצה על כותרות העמודות.</p>
+    </section>
+
+    <!-- דוח צבעים: הטמעת תסריט -->
+    <section class="section" aria-labelledby="skillsTitle" data-briefing="hide">
+      <h2 class="section-title" id="skillsTitle">דוח צבעים — הטמעת תסריט</h2>
+
+      <div class="skills-toolbar">
+        <p class="skills-meta" id="skillsMeta"></p>
+        <div class="skills-toolbar-actions screen-only">
+          <button type="button" class="btn btn-secondary" id="btnSkillsView" aria-expanded="false" aria-controls="skillsMatrixWrap">הצג מטריצה מלאה</button>
+          <button type="button" class="btn btn-secondary" id="btnSkillsImport">ייבוא משובים</button>
+          <button type="button" class="btn btn-secondary" id="btnSkillsTemplate" aria-label="הורדת קובץ תבנית CSV למשובי תסריט">הורדת תבנית משובים</button>
+        </div>
+      </div>
+
+      <div class="legend legend-skills" role="note" aria-label="מקרא דירוגי תסריט">
+        <span class="legend-title">דירוג משוב:</span>
+        <span class="legend-item"><span class="dot dot-green" aria-hidden="true"></span>1 — טוב מאוד</span>
+        <span class="legend-item"><span class="dot dot-yellow" aria-hidden="true"></span>2 — דורש שיפור</span>
+        <span class="legend-item"><span class="dot dot-red" aria-hidden="true"></span>3 — לא מתבצע</span>
+        <span class="legend-item screen-only">לחיצה על שם שלב מרחיבה למיומנויות המלאות</span>
+      </div>
+
+      <div class="insights skills-insights" id="skillsInsights"></div>
+
+      <div class="skills-gaps" id="skillsGaps"></div>
+
+      <div class="table-wrap" id="skillsMatrixWrap" hidden>
+        <table class="data-table skills-table">
+          <thead id="skillsTableHead"></thead>
+          <tbody id="skillsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="tool-note">הציון הניהולי והרמזור הם בסיס לשיחת אימון ולהכוונה יומית — לא כלי הערכת עובדים או ענישה. לפני כל צעד משמעותי מול עובד, מתקיימת שיחה אישית.</p>
+
+  </main>
+
+  <!-- כרטיס חניכה אישי -->
+  <div class="modal-backdrop" id="coachingBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="coachingName" id="coachingModal" tabindex="-1">
+      <div class="modal-header">
+        <div>
+          <h3 id="coachingName"></h3>
+          <p class="modal-subtitle">כרטיס חניכה אישי · <span id="coachingDateLabel"></span></p>
+        </div>
+        <div class="score-badge" id="coachingScore" aria-label="ציון ניהולי משוקלל"></div>
+      </div>
+
+      <div class="modal-body">
+        <div class="coaching-grid">
+          <div class="coaching-item">
+            <span class="coaching-label">נקודת חוזקה</span>
+            <p id="coachingStrength"></p>
+          </div>
+          <div class="coaching-item">
+            <span class="coaching-label">נקודה מרכזית לשיפור</span>
+            <p id="coachingWeakness"></p>
+          </div>
+          <div class="coaching-item">
+            <span class="coaching-label">המדד החזק ביותר</span>
+            <p id="coachingBestMetric"></p>
+          </div>
+          <div class="coaching-item">
+            <span class="coaching-label">המדד החלש ביותר</span>
+            <p id="coachingWorstMetric"></p>
+          </div>
+          <div class="coaching-item coaching-item-wide">
+            <span class="coaching-label">פעולה מומלצת למנהל</span>
+            <p id="coachingAction"></p>
+          </div>
+          <div class="coaching-item coaching-item-wide coaching-skills" id="coachingSkills"></div>
+        </div>
+
+        <div class="coaching-form">
+          <label class="form-field form-field-wide">
+            <span>יעד אישי לשבוע הקרוב</span>
+            <input type="text" id="coachingGoal" maxlength="120">
+          </label>
+          <label class="form-field form-field-wide">
+            <span>הערת מנהל</span>
+            <textarea id="coachingNote" rows="3" maxlength="600"></textarea>
+          </label>
+          <label class="form-field">
+            <span>סטטוס המעקב</span>
+            <select id="coachingStatus">
+              <option value="לביצוע">לביצוע</option>
+              <option value="בטיפול">בטיפול</option>
+              <option value="הושלם">הושלם</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span>תאריך לבדיקת התקדמות</span>
+            <input type="date" id="coachingFollowDate">
+          </label>
+        </div>
+
+        <div class="trend-section">
+          <h4>מגמת שבעה ימים</h4>
+          <div id="trendCharts"></div>
+          <p class="trend-legend">
+            <span class="legend-item"><span class="dot dot-green" aria-hidden="true"></span>תקין</span>
+            <span class="legend-item"><span class="dot dot-yellow" aria-hidden="true"></span>תשומת לב</span>
+            <span class="legend-item"><span class="dot dot-red" aria-hidden="true"></span>דורש פעולה</span>
+            <span class="legend-item">קו מקווקו — היעד</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="btnSaveCoaching">שמירה</button>
+        <button type="button" class="btn btn-secondary" id="btnPrintCoaching">הדפסת כרטיס חניכה</button>
+        <button type="button" class="btn btn-secondary" id="btnCloseCoaching">סגירה</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- חלון אישור -->
+  <div class="modal-backdrop" id="confirmBackdrop" hidden>
+    <div class="modal modal-confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+      <h3 id="confirmTitle"></h3>
+      <p id="confirmText"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="confirmOk"></button>
+        <button type="button" class="btn btn-secondary" id="confirmCancel">ביטול</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

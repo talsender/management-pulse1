@@ -1,0 +1,1640 @@
+/* =========================================================
+   מנהל על הדופק — עיצוב מוניטור כהה
+   מסך: כהה, טורקיז כצבע מותג · הדפסה: בהירה ומקצועית
+
+   עיקרון מארגן: צבע הוא דגל חריגה בלבד, לא ערוץ מידע כללי.
+   מדד או עובד תקין הוא ויזואלית שקט; צבע ניתן רק למה שדורש מבט.
+   כיוון מגמה, ממוצע והתפלגות מקודדים בצורה, במספר ובטקסט — לא בצבע.
+   ========================================================= */
+
+/* ===== משתני עיצוב ===== */
+:root {
+  color-scheme: dark;
+
+  --bg-deep: #071118;
+  --bg-panel: #0e1e2b;
+  --bg-panel-2: #0b1822;
+  --bg-raised: #132836;
+  --border: #1e3a4c;
+  --border-soft: #16303f;
+
+  --bio: #35e0c5;            /* טורקיז ביו-זוהר */
+  --bio-dim: rgba(53, 224, 197, 0.14);
+  --cell-blue: #4ea8de;      /* כחול תא */
+
+  --text: #eaf4f8;
+  --text-soft: #c7d6de;
+  --text-muted: #9db5c4;
+  --text-faint: #7a93a5;
+
+  --green: #3ddc84;
+  --green-bg: rgba(61, 220, 132, 0.12);
+  --yellow: #ffc94d;
+  --yellow-bg: rgba(255, 201, 77, 0.12);
+  --red: #ff6b6b;
+  --red-bg: rgba(255, 107, 107, 0.13);
+  --gray: #8fa9b8;
+  --gray-bg: rgba(143, 169, 184, 0.12);
+
+  --font-ui: "Segoe UI", Arial, Tahoma, sans-serif;
+  --font-mono: Consolas, "Courier New", monospace;
+
+  --radius: 12px;
+  /* צללים ניטרליים בלבד. זוהר צבעוני נקרא כעוד "צבע" ומתחרה על הקשב. */
+  --glow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --glow-hover: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+* { box-sizing: border-box; }
+
+html { direction: rtl; }
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg-deep);
+  line-height: 1.55;
+  position: relative;
+}
+
+/* הילת קונסולה עדינה בראש הדף. הגרטיקול הוסר — רשת על כל המסך מוסיפה
+   טקסטורה שמתחרה על הקשב בלי לשאת מידע. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 900px 380px at 50% -120px, rgba(53, 224, 197, 0.05), transparent 70%);
+  z-index: 0;
+}
+
+.app-header, .app-main, .print-date { position: relative; z-index: 1; }
+
+.noscript-banner {
+  background: var(--red-bg);
+  color: var(--red);
+  padding: 16px;
+  text-align: center;
+  font-weight: bold;
+  position: relative;
+  z-index: 1;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ===== כותרת עליונה ===== */
+.app-header {
+  background: linear-gradient(180deg, #0c1d2a 0%, #0a1824 100%);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* קו סריקה עליון — חתימת מוניטור */
+.app-header::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 5%, var(--cell-blue) 35%, var(--bio) 65%, transparent 95%);
+  opacity: 0.9;
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 25px;
+  letter-spacing: 0.5px;
+  color: var(--text);
+}
+
+.brand-subtitle {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
+}
+
+/* לוגו ביו-דופק: סליל DNA + קו ECG */
+.dna-helix {
+  width: 58px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.dna-s1, .dna-s2 {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.dna-s1 { stroke: var(--bio); }
+.dna-s2 { stroke: var(--cell-blue); }
+.dna-rung {
+  stroke: rgba(155, 232, 218, 0.35);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* התנועה היחידה שנשארת בדף — סימן החיים של המותג, ואין לה מתחרים */
+.pulse-line {
+  width: 110px;
+  height: 26px;
+  color: var(--bio);
+  flex-shrink: 0;
+}
+
+.pulse-line polyline {
+  stroke-dasharray: 220;
+  stroke-dashoffset: 0;
+  animation: pulse-draw 5s linear infinite;
+}
+
+@keyframes pulse-draw {
+  0%   { stroke-dashoffset: 440; }
+  60%  { stroke-dashoffset: 220; }
+  100% { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-line polyline { animation: none; }
+  * { transition: none !important; animation: none !important; }
+}
+
+/* לוח בקרה — קיבוץ הפקדים כקונסולה */
+.app-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: rgba(7, 17, 24, 0.55);
+  border: 1px solid var(--border-soft);
+  border-radius: 11px;
+  padding: 9px 11px;
+}
+
+.date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.4px;
+}
+
+.date-field input {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-panel-2);
+  color: var(--text);
+}
+
+.anon-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding-bottom: 2px;
+}
+.anon-field input { accent-color: var(--bio); cursor: pointer; }
+
+/* ===== כפתורים ===== */
+.btn {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+th button:focus-visible,
+tr:focus-visible {
+  outline: 2px solid var(--bio);
+  outline-offset: 2px;
+}
+
+.btn-ghost {
+  background: rgba(53, 224, 197, 0.05);
+  color: #cfe9e4;
+  border-color: rgba(53, 224, 197, 0.35);
+}
+.btn-ghost:hover {
+  background: rgba(53, 224, 197, 0.14);
+}
+
+.btn-danger-ghost {
+  background: rgba(255, 107, 107, 0.05);
+  color: #ffb3b3;
+  border-color: rgba(255, 107, 107, 0.4);
+}
+.btn-danger-ghost:hover {
+  background: rgba(255, 107, 107, 0.14);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--bio) 0%, #2bb8d9 100%);
+  color: #06121a;
+  font-weight: bold;
+  border: none;
+}
+.btn-primary:hover {
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: var(--bg-raised);
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn-secondary:hover {
+  border-color: rgba(53, 224, 197, 0.5);
+  background: #17303f;
+}
+
+/* ===== פריסה ראשית ===== */
+.app-main {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 16px 24px 48px;
+}
+
+.section { margin-top: 26px; }
+
+.section-title {
+  color: var(--text);
+  font-size: 16px;
+  letter-spacing: 0.6px;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* משושה מולקולרי כסמן כותרת */
+.section-title::before {
+  content: "";
+  width: 13px;
+  height: 15px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, var(--bio), var(--cell-blue));
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+}
+
+.section-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(-90deg, rgba(53, 224, 197, 0.35), transparent);
+}
+
+/* ===== שורת המוקד ===== */
+.focus-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 11px 15px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-soft);
+  border-right: 4px solid var(--border);
+  border-radius: var(--radius);
+}
+.focus-bar.fb-alert { border-right-color: var(--red); }
+.focus-bar.fb-ok { border-right-color: var(--green); }
+
+.focus-line {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--text-soft);
+  line-height: 1.5;
+}
+
+.fl-label { color: var(--text-muted); }
+.fl-red { color: var(--red); }
+.fl-ok { color: var(--green); }
+.fl-sep { color: var(--text-faint); margin: 0 3px; }
+
+.legend-toggle {
+  all: unset;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+.legend-toggle:hover { color: var(--text); border-color: var(--bio); }
+.legend-toggle:focus-visible { outline: 2px solid var(--bio); outline-offset: 2px; }
+
+/* ===== דורשים תשומת לב היום ===== */
+.attention-strip[hidden] { display: none; }
+
+.attention-strip {
+  display: flex;
+  align-items: baseline;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.attention-label {
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.attention-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.att-chip {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.att-chip:hover { background: var(--bg-raised); }
+.att-chip:focus-visible { outline: 2px solid var(--bio); outline-offset: 2px; }
+.att-red    { border-color: rgba(255, 107, 107, 0.4); }
+.att-yellow { border-color: rgba(255, 201, 77, 0.35); }
+
+.att-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.att-name { font-weight: bold; font-size: 13px; color: var(--text); }
+.att-tag { font-size: 12px; color: var(--text-muted); }
+
+/* ===== מקרא ===== */
+.legend[hidden] { display: none; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  background: rgba(14, 30, 43, 0.75);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  padding: 9px 14px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.legend-title { font-weight: bold; color: var(--bio); letter-spacing: 0.4px; }
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  flex: 0 0 auto;
+}
+.dot-green  { background: var(--green); }
+.dot-yellow { background: var(--yellow); }
+.dot-red    { background: var(--red); }
+.dot-gray   { background: var(--gray); }
+
+/* ===== כרטיסי מדדים =====
+   היררכיה: מדד שדורש טיפול מקבל כרטיס מוביל עם צבע; כל השאר רצועה שקטה.
+   בכל כרטיס יש בדיוק סימן צבע אחד — השבב. מגמה, ממוצע וספארקליין ניטרליים. */
+.metric-cards { display: block; }
+
+.lead-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 12px;
+}
+
+.metric-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  box-shadow: var(--glow);
+  padding: 14px 16px;
+}
+
+.lead-card {
+  border-right: 4px solid var(--gray);
+  padding: 15px 17px;
+}
+.lead-card.st-red    { border-right-color: var(--red); }
+.lead-card.st-yellow { border-right-color: var(--yellow); }
+.lead-card.st-green  { border-right-color: var(--green); }
+
+.metric-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.metric-name {
+  font-size: 15px;
+  font-weight: bold;
+  color: var(--text);
+  letter-spacing: 0.3px;
+  margin: 0;
+}
+
+/* גוף הכרטיס המוביל: מספר מימין, פירוט משמאל — מנצל את הרוחב במקום להימתח */
+.lead-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-top: 10px;
+}
+
+.lead-figure {
+  flex: 0 0 auto;
+  min-width: 118px;
+  border-left: 1px solid var(--border-soft);
+  padding-left: 20px;
+}
+
+.lead-detail {
+  flex: 1;
+  min-width: 0;
+}
+
+.metric-value {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 34px;
+  font-weight: bold;
+  color: var(--text);
+  line-height: 1.05;
+}
+
+.metric-unit-note {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: normal;
+  color: var(--text-muted);
+}
+
+.lead-who {
+  margin: 8px 0 10px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+.lead-who strong { color: var(--text); }
+
+.lead-detail .spark-svg { height: 34px; }
+
+.metric-meta {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* רצועת המדדים התקינים — שקטה, ללא צבע מלבד פס ההתפלגות */
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.strip-card {
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.strip-name {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.strip-value {
+  margin: 4px 0 0;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: bold;
+  color: var(--text);
+  line-height: 1.15;
+}
+
+.strip-target {
+  margin: 0 0 6px;
+  font-size: 11.5px;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+}
+
+.strip-note {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* פס התפלגות: ירוק לעומדים ביעד, צהוב/אדום לחורגים */
+.dist-bar {
+  display: flex;
+  justify-content: flex-start;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dist-seg { display: block; height: 100%; }
+.dist-green  { background: var(--green); }
+.dist-yellow { background: var(--yellow); }
+.dist-red    { background: var(--red); }
+
+/* ספארקליין דופק צוותי — כולל קו יעד וכיתוב מפורש */
+.spark-wrap {
+  margin: 4px 0 9px;
+}
+.spark-caption {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+.spark-dash { color: var(--bio); font-weight: bold; letter-spacing: -1px; }
+.spark-svg {
+  direction: ltr;
+  width: 100%;
+  height: 30px;
+  display: block;
+}
+.spark-target {
+  stroke: var(--bio);
+  stroke-width: 1;
+  opacity: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+/* הקו הוא צורת המגמה בלבד — אפור שקט, בלי זוהר ובלי פעימה.
+   תנועה היא הגירוי החזק ביותר לעין, ולכן שמורה כאן ללוגו בלבד. */
+.spark-line {
+  fill: none;
+  stroke: var(--text-faint);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.spark-dot { fill: var(--text-muted); }
+
+.metric-meta {
+  border-top: 1px solid rgba(30, 58, 76, 0.6);
+  padding-top: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.metric-change-up   { color: var(--green); }
+.metric-change-down { color: var(--red); }
+
+/* תגית סטטוס */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: bold;
+  border-radius: 999px;
+  padding: 3px 9px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.status-chip .dot { width: 7px; height: 7px; }
+.chip-green  { background: var(--green-bg);  color: var(--green);  border-color: rgba(61, 220, 132, 0.3); }
+.chip-yellow { background: var(--yellow-bg); color: var(--yellow); border-color: rgba(255, 201, 77, 0.3); }
+.chip-red    { background: var(--red-bg);    color: var(--red);    border-color: rgba(255, 107, 107, 0.3); }
+.chip-gray   { background: var(--gray-bg);   color: var(--gray);   border-color: rgba(143, 169, 184, 0.3); }
+
+/* ===== מעקבי חניכה שהגיע מועדם ===== */
+.followup-section[hidden] { display: none; }
+
+.followup-count {
+  font-size: 12px;
+  font-weight: normal;
+  color: var(--text-muted);
+  letter-spacing: 0;
+}
+
+.followup-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.followup-chip {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  padding: 11px 13px;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--bg-panel) 0%, var(--bg-panel-2) 100%);
+  border: 1px solid var(--border-soft);
+  border-right: 4px solid var(--yellow);
+  box-shadow: var(--glow);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.followup-chip.fu-late { border-right-color: var(--red); }
+.followup-chip:hover { box-shadow: var(--glow-hover); transform: translateY(-2px); }
+.followup-chip:focus-visible { outline: 2px solid var(--bio); outline-offset: 2px; }
+
+.followup-chip .fu-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fu-name { font-weight: bold; font-size: 14px; color: var(--text); }
+.fu-goal { font-size: 12.5px; color: var(--text-soft); }
+.fu-status { font-size: 11.5px; color: var(--text-faint); }
+
+/* ===== תובנות ===== */
+.insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.insight-card {
+  background: linear-gradient(180deg, var(--bg-panel) 0%, var(--bg-panel-2) 100%);
+  border: 1px solid var(--border-soft);
+  border-right: 4px solid var(--gray);
+  border-radius: var(--radius);
+  box-shadow: var(--glow);
+  padding: 13px 15px;
+}
+
+.insight-card.urgency-high     { border-right-color: var(--red); }
+.insight-card.urgency-medium   { border-right-color: var(--yellow); }
+.insight-card.urgency-positive { border-right-color: var(--green); }
+
+.insight-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.insight-title {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.insight-text { margin: 4px 0; font-size: 13.5px; color: var(--text-soft); }
+
+/* טקסט עברי — פונט ממשק (מונו-ספייס שובר עברית), מספרים נשארים ברורים */
+.insight-data {
+  margin: 7px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  background: rgba(7, 17, 24, 0.6);
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  padding: 7px 10px;
+}
+
+.insight-action {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.insight-action strong { color: var(--bio); }
+
+.empty-note {
+  background: rgba(14, 30, 43, 0.6);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  grid-column: 1 / -1;
+}
+
+/* ===== טבלאות ===== */
+.table-wrap {
+  background: linear-gradient(180deg, var(--bg-panel) 0%, var(--bg-panel-2) 100%);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  box-shadow: var(--glow);
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.data-table th {
+  background: rgba(19, 40, 54, 0.9);
+  color: var(--bio);
+  text-align: right;
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  letter-spacing: 0.4px;
+  font-weight: 600;
+}
+
+.data-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(30, 58, 76, 0.4);
+  vertical-align: middle;
+}
+
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.02); }
+
+.employees-table tbody tr { cursor: pointer; transition: background-color 0.15s ease; }
+.employees-table tbody tr:hover { background: rgba(53, 224, 197, 0.07); }
+
+.employees-table th button {
+  all: unset;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.employees-table th button:hover { text-decoration: underline; }
+
+.sort-arrow { font-size: 10px; }
+
+/* תא מדד עם רמזור */
+.cell-metric {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+  border-radius: 7px;
+  padding: 3px 8px;
+  min-width: 58px;
+  border: 1px solid transparent;
+}
+.cell-metric .cell-value { font-weight: bold; font-size: 13.5px; font-family: var(--font-mono); }
+.cell-metric .cell-status { font-size: 10.5px; }
+
+/* תא תקין הוא שקט — צבע שמור לחריגה בלבד, אחרת טבלה מלאה ירוק
+   מטביעה את המעטים שבאמת דורשים מבט. הטקסט נשאר לנגישות. */
+.cell-green  { color: var(--text-soft); }
+.cell-green .cell-status { color: var(--text-faint); }
+.cell-yellow { background: var(--yellow-bg); color: var(--yellow); border-color: rgba(255, 201, 77, 0.3); }
+.cell-red    { background: var(--red-bg);    color: var(--red);    border-color: rgba(255, 107, 107, 0.35); }
+.cell-gray   { color: var(--gray); }
+
+.score-cell {
+  font-weight: bold;
+  font-size: 16px;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+.reds-count { font-weight: bold; font-family: var(--font-mono); color: var(--text-faint); }
+.reds-count.has-reds { color: var(--red); }
+
+.priority-badge {
+  display: inline-block;
+  min-width: 22px;
+  text-align: center;
+  font-weight: bold;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.table-hint {
+  font-size: 12px;
+  color: var(--text-faint);
+  margin: 7px 2px 0;
+}
+
+.tool-note {
+  margin: 28px 2px 0;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: rgba(7, 17, 24, 0.5);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  line-height: 1.5;
+}
+
+.status-select {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-panel-2);
+  color: var(--text);
+}
+.status-select.sel-done   { background: var(--green-bg);  color: var(--green);  border-color: rgba(61, 220, 132, 0.4); }
+.status-select.sel-active { background: var(--yellow-bg); color: var(--yellow); border-color: rgba(255, 201, 77, 0.4); }
+
+.empty-row td {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 18px;
+}
+
+/* ===== דוח צבעים — הטמעת תסריט ===== */
+.skills-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 2px;
+}
+
+.skills-meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.skills-toolbar-actions { display: flex; gap: 8px; }
+
+.legend-skills { margin-top: 10px; margin-bottom: 12px; }
+
+/* תצוגת חריגות התסריט */
+.skills-gaps[hidden] { display: none; }
+
+.gaps-summary {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  color: var(--text-soft);
+}
+.gaps-red { color: var(--red); }
+.gaps-ok { color: var(--green); }
+
+.gaps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.gap-btn {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 10px 13px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  transition: border-color 0.15s ease;
+}
+.gap-btn:hover { border-color: var(--bio); }
+.gap-btn:focus-visible { outline: 2px solid var(--bio); outline-offset: 2px; }
+
+.gap-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.gap-name {
+  font-weight: bold;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.gap-skills {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.skills-insights { margin-bottom: 14px; }
+
+.skills-table th.stage-th {
+  text-align: center;
+  border-right: 1px solid var(--border);
+}
+
+.skills-table th.stage-th button {
+  all: unset;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  color: var(--bio);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 4px;
+}
+.skills-table th.stage-th button:hover { text-decoration: underline; }
+.skills-table th.stage-th.stage-open { background: rgba(53, 224, 197, 0.07); }
+
+.skills-table th.skill-th {
+  max-width: 118px;
+  min-width: 92px;
+  white-space: normal;
+  font-size: 11px;
+  font-weight: normal;
+  color: var(--text-muted);
+  vertical-align: bottom;
+  line-height: 1.35;
+  border-right: 1px solid rgba(30, 58, 76, 0.4);
+}
+.skills-table th.skill-th-summary { color: var(--text-faint); }
+
+.skills-table td { border-right: 1px solid rgba(30, 58, 76, 0.25); }
+
+/* עמודת שם דביקה בגלילה אופקית */
+.skills-table .skills-name-col {
+  position: sticky;
+  right: 0;
+  background: var(--bg-panel);
+  z-index: 2;
+  box-shadow: -6px 0 8px -6px rgba(0, 0, 0, 0.5);
+}
+.skills-table thead .skills-name-col { background: #132836; z-index: 3; }
+
+.skills-summary-row td {
+  border-top: 1px solid var(--border);
+  background: rgba(19, 40, 54, 0.55);
+}
+
+.skill-counts {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: bold;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.sc-green  { color: var(--green); }
+.sc-yellow { color: var(--yellow); }
+.sc-red    { color: var(--red); }
+
+/* פאנל מיומנויות בכרטיס חניכה */
+.coaching-skills .skills-balance {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.coaching-skills p { margin: 6px 0 0; }
+.coaching-skills strong { color: var(--bio); }
+.focus-why { color: var(--text-faint); font-size: 12px; }
+
+/* ===== חלונות Modal ===== */
+.modal-backdrop[hidden] { display: none; }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 9, 14, 0.72);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4vh 16px;
+  z-index: 50;
+  overflow-y: auto;
+  animation: fade-in 0.18s ease;
+}
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.modal {
+  background: linear-gradient(180deg, var(--bg-panel) 0%, var(--bg-panel-2) 100%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  width: 100%;
+  max-width: 760px;
+  animation: modal-in 0.18s ease;
+}
+
+@keyframes modal-in {
+  from { transform: translateY(10px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+.modal-confirm { max-width: 440px; padding: 18px 20px; }
+.modal-confirm h3 { margin: 0 0 8px; color: var(--bio); }
+.modal-confirm p { margin: 0 0 4px; font-size: 13.5px; color: var(--text); }
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #102635 0%, #0b1c29 100%);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 14px 14px 0 0;
+}
+
+.modal-header h3 { margin: 0; font-size: 19px; }
+.modal-subtitle { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+
+/* ציון כ"תא" זוהר */
+.score-badge {
+  background: var(--bg-panel-2);
+  color: var(--bio);
+  border: 1px solid rgba(53, 224, 197, 0.45);
+  box-shadow: none;
+  border-radius: 12px;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: bold;
+  padding: 8px 16px;
+  text-align: center;
+  line-height: 1.1;
+}
+.score-badge small {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: normal;
+  color: var(--text-muted);
+}
+
+.modal-body { padding: 16px 20px; }
+
+.coaching-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.coaching-item {
+  background: rgba(7, 17, 24, 0.55);
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  padding: 8px 12px;
+}
+.coaching-item-wide { grid-column: 1 / -1; }
+.coaching-item p { margin: 2px 0 0; font-size: 13.5px; color: var(--text); }
+
+.coaching-label {
+  font-size: 11px;
+  font-weight: bold;
+  color: var(--bio);
+  letter-spacing: 0.4px;
+}
+
+.coaching-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
+}
+.form-field-wide { grid-column: 1 / -1; }
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: normal;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-panel-2);
+  color: var(--text);
+  resize: vertical;
+}
+
+.field-error { border-color: var(--red) !important; background: rgba(255, 107, 107, 0.08) !important; }
+
+/* ===== מגמת שבעה ימים ===== */
+.trend-section { margin-top: 16px; }
+.trend-section h4 {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 14px;
+  letter-spacing: 0.4px;
+}
+
+.trend-chart {
+  border: 1px solid var(--border-soft);
+  background: rgba(7, 17, 24, 0.5);
+  border-radius: 9px;
+  padding: 8px 10px 4px;
+  margin-bottom: 8px;
+}
+
+.trend-chart-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 2px;
+  display: flex;
+  justify-content: space-between;
+}
+.trend-chart-title small { font-weight: normal; color: var(--text-faint); font-family: var(--font-mono); }
+
+.trend-svg-wrap { direction: ltr; }
+.trend-svg { width: 100%; height: auto; display: block; }
+
+/* צבעי התרשים — מסך כהה */
+.t-axis   { stroke: var(--border); }
+.t-target { stroke: var(--bio); opacity: 0.65; }
+.t-val    { fill: var(--text); font-family: var(--font-mono); font-size: 10px; }
+.t-day    { fill: var(--text-muted); font-family: var(--font-mono); font-size: 9px; }
+.t-missing { fill: var(--text-faint); }
+.t-bar.bar-green  { fill: var(--green); }
+.t-bar.bar-yellow { fill: var(--yellow); }
+.t-bar.bar-red    { fill: var(--red); }
+
+.trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin: 4px 0 0;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 12px 20px 16px;
+}
+
+/* ===== הודעות Toast ===== */
+.toast-container {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 340px;
+}
+
+.toast {
+  background: rgba(14, 30, 43, 0.96);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  animation: toast-in 0.2s ease;
+}
+
+@keyframes toast-in {
+  from { transform: translateY(8px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+.toast-success { border-color: rgba(61, 220, 132, 0.55); }
+.toast-error   { border-color: rgba(255, 107, 107, 0.6); }
+.toast-warn    { border-color: rgba(255, 201, 77, 0.55); }
+
+.toast-close {
+  all: unset;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: bold;
+  line-height: 1;
+  padding: 1px 4px;
+}
+.toast-close:hover { color: var(--text); }
+
+/* ===== פסי גלילה ===== */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-deep); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: #2a4c60; }
+
+/* ===== התאמה למובייל ===== */
+@media (max-width: 720px) {
+  .app-header { padding: 12px 14px; }
+  .app-main { padding: 12px 14px 32px; }
+  .brand h1 { font-size: 20px; }
+  .pulse-line { width: 80px; }
+  .dna-helix { width: 46px; }
+  .app-controls { width: 100%; }
+  .coaching-grid, .coaching-form { grid-template-columns: 1fr; }
+  .modal-backdrop { padding: 2vh 8px; }
+  .metric-value { font-size: 26px; }
+}
+
+/* =========================================================
+   הדפסה — חוזרים לתצוגה בהירה ומקצועית (חיסכון בדיו וקריאות)
+   ========================================================= */
+.print-only { display: none; }
+
+@media print {
+  :root { color-scheme: light; }
+
+  body {
+    background: #fff;
+    color: #1d2733;
+    font-size: 12px;
+  }
+  body::before { display: none; }
+
+  .app-controls,
+  .toast-container,
+  .table-hint,
+  .screen-only,
+  .noscript-banner { display: none !important; }
+
+  .print-only {
+    display: block;
+    margin: 8px 24px 0;
+    font-size: 13px;
+    font-weight: bold;
+    color: #16324f;
+  }
+
+  .app-header {
+    background: #fff;
+    color: #16324f;
+    padding: 8px 24px;
+    border-bottom: 2px solid #16324f;
+    box-shadow: none;
+  }
+  .brand h1 {
+    background: none;
+    -webkit-text-fill-color: #16324f;
+    color: #16324f;
+  }
+  .brand-subtitle { color: #5b6875; }
+  .pulse-line { color: #16324f; filter: none; }
+  .pulse-line polyline { animation: none; }
+  .dna-s1 { stroke: #16324f; }
+  .dna-s2 { stroke: #4d7191; }
+  .dna-rung { stroke: #9db3c4; }
+
+  .section { page-break-inside: avoid; margin-top: 14px; }
+  .section-title { color: #16324f; }
+  .section-title::before { background: #16324f; filter: none; }
+  .section-title::after { background: #d9dee5; }
+
+  .focus-bar {
+    background: #fff;
+    border-color: #d9dee5;
+    border-right-color: #16324f;
+  }
+  .focus-bar.fb-alert { border-right-color: #b3261e; }
+  .focus-bar.fb-ok { border-right-color: #1e7b3c; }
+  .focus-line { color: #1d2733; }
+  .fl-label { color: #5b6875; }
+  .fl-red { color: #b3261e; }
+  .fl-ok { color: #1e7b3c; }
+  .fl-sep { color: #9aa5b1; }
+  .legend-toggle { display: none; }
+  /* תצוגת חריגות התסריט בנייר */
+  .gaps-summary { color: #1d2733; }
+  .gaps-red { color: #b3261e; }
+  .gaps-ok { color: #1e7b3c; }
+  .gap-btn { background: #fff; border-color: #d9dee5; }
+  .gap-name { color: #1d2733; }
+  .gap-skills { color: #5b6875; }
+  .legend {
+    background: #fff;
+    border-color: #d9dee5;
+    color: #5b6875;
+  }
+  .legend-title { color: #16324f; }
+  .dot { box-shadow: none !important; }
+  .dot-green  { background: #1e7b3c; }
+  .dot-yellow { background: #d9a400; }
+  .dot-red    { background: #b3261e; }
+  .dot-gray   { background: #9aa5b1; }
+
+  .metric-card, .insight-card, .table-wrap, .trend-chart {
+    background: #fff;
+    border-color: #d9dee5;
+    box-shadow: none !important;
+    animation: none;
+  }
+
+  .lead-cards { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .metric-strip { grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  .strip-card { background: #fff; border-color: #d9dee5; }
+  .strip-name { color: #16324f; }
+  .strip-value { color: #1d2733; }
+  .strip-target, .strip-note { color: #5b6875; }
+  .lead-figure { border-left-color: #d9dee5; }
+  .lead-who { color: #1d2733; }
+  .lead-who strong { color: #16324f; }
+  .metric-unit-note { color: #5b6875; }
+  .insights { grid-template-columns: repeat(3, 1fr); }
+
+  .metric-name { color: #16324f; }
+  .metric-value { color: #1d2733; text-shadow: none; font-size: 22px; }
+  .metric-target { color: #5b6875; }
+  .metric-meta { color: #5b6875; border-top-color: #f2f4f7; }
+  .metric-change-up { color: #1e7b3c; }
+  .metric-change-down { color: #b3261e; }
+  .lead-card.st-green  { border-right-color: #1e7b3c; }
+  .lead-card.st-yellow { border-right-color: #d9a400; }
+  .lead-card.st-red    { border-right-color: #b3261e; }
+
+  .chip-green  { background: #e6f4ea; color: #1e7b3c; border-color: #e6f4ea; }
+  .chip-yellow { background: #fdf3d7; color: #8a6100; border-color: #fdf3d7; }
+  .chip-red    { background: #fbeae9; color: #b3261e; border-color: #fbeae9; }
+  .chip-gray   { background: #eef0f3; color: #6b7683; border-color: #eef0f3; }
+
+  .insight-card.urgency-high     { border-right-color: #b3261e; }
+  .insight-card.urgency-medium   { border-right-color: #d9a400; }
+  .insight-card.urgency-positive { border-right-color: #1e7b3c; }
+  .insight-title { color: #16324f; }
+  .insight-text { color: #1d2733; }
+  .insight-data { background: #f2f4f7; border-color: #f2f4f7; color: #5b6875; }
+  .insight-action { color: #1d2733; }
+  .insight-action strong { color: #16324f; }
+  .empty-note { background: #fff; border-color: #d9dee5; color: #5b6875; }
+
+  .data-table th { background: #e8eef4; color: #16324f; border-bottom-color: #d9dee5; }
+  .data-table td { border-bottom-color: #f2f4f7; color: #1d2733; }
+  .data-table tbody tr:nth-child(even) { background: #fafbfc; }
+
+  .cell-green  { background: transparent; color: #1d2733; border-color: transparent; }
+  .cell-green .cell-status { color: #5b6875; }
+  .cell-yellow { background: #fdf3d7; color: #8a6100; border-color: #fdf3d7; }
+  .cell-red    { background: #fbeae9; color: #b3261e; border-color: #fbeae9; }
+  .cell-gray   { background: #eef0f3; color: #6b7683; border-color: #eef0f3; }
+
+  .score-cell { color: #16324f; text-shadow: none; }
+  .reds-count.has-reds { color: #b3261e; text-shadow: none; }
+
+  /* עמודת "פעולה" עם כפתורים אינה רלוונטית על נייר */
+  .employees-table th:last-child,
+  .employees-table td:last-child { display: none; }
+
+  /* פס התפלגות בהדפסה */
+  .dist-bar { background: #e4e8ee; }
+  .dist-green  { background: #1e7b3c; }
+  .dist-yellow { background: #d9a400; }
+  .dist-red    { background: #b3261e; }
+
+  /* מעקבי חניכה בהדפסה */
+  .followup-chip {
+    background: #fff;
+    border-color: #d9dee5;
+    border-right-color: #d9a400;
+    box-shadow: none;
+  }
+  .fu-name { color: #1d2733; }
+  .fu-goal { color: #5b6875; }
+  .fu-status { color: #6b7683; }
+  .followup-count { color: #5b6875; }
+
+  /* תדריך בוקר — עמוד A4 אחד: מדדים, מעקבים, תובנות ופעולות בלבד.
+     הצפיפות כאן מכוונת: הדף נועד להיסרק בחצי דקה לפני תדריך, לא להיקרא בישיבה. */
+  body.printing-briefing [data-briefing="hide"] { display: none !important; }
+  body.printing-briefing .legend,
+  body.printing-briefing .tool-note,
+  body.printing-briefing .spark-wrap { display: none; }
+
+  /* פתק המעמד, צ'יפי תשומת-הלב וספארקליין — צבעים בהירים בהדפסה */
+  .tool-note { background: #fff; border-color: #d9dee5; color: #5b6875; }
+  .att-chip { background: #fff; border-color: #d9dee5; }
+  .att-name { color: #1d2733; }
+  .att-tag, .attention-label, .spark-caption { color: #5b6875; }
+  .att-red { border-color: #e6a8a8; }
+  .att-yellow { border-color: #e6cf8a; }
+  .spark-dash { color: #16324f; }
+  .spark-target { stroke: #16324f; opacity: 0.5; }
+
+  body.printing-briefing .app-header { padding: 5px 24px; }
+  body.printing-briefing .brand h1 { font-size: 19px; }
+  body.printing-briefing .brand-subtitle { font-size: 10px; }
+  body.printing-briefing .print-date { margin-top: 5px; font-size: 11px; }
+
+  body.printing-briefing .section { margin-top: 7px; }
+  body.printing-briefing .section-title { font-size: 13px; margin-bottom: 4px; }
+  body.printing-briefing .attention-strip { margin-top: 4px; gap: 3px 8px; }
+  body.printing-briefing .att-chip { padding: 2px 7px; }
+  body.printing-briefing .att-name, body.printing-briefing .att-tag { font-size: 11px; }
+  body.printing-briefing .focus-bar { padding: 6px 12px; margin-top: 6px; }
+
+  body.printing-briefing .lead-cards,
+  body.printing-briefing .metric-strip { gap: 6px; }
+  body.printing-briefing .metric-card { padding: 8px 10px; }
+  body.printing-briefing .strip-card { padding: 6px 8px; }
+  body.printing-briefing .strip-value { font-size: 16px; }
+  body.printing-briefing .lead-body { gap: 12px; margin-top: 6px; }
+  body.printing-briefing .lead-figure { min-width: 92px; padding-left: 12px; }
+  body.printing-briefing .lead-who { font-size: 10.5px; margin: 5px 0 6px; }
+  body.printing-briefing .metric-name { font-size: 10.5px; }
+  body.printing-briefing .metric-value { font-size: 17px; margin-top: 3px; }
+  body.printing-briefing .metric-target { font-size: 9.5px; margin-bottom: 4px; }
+  body.printing-briefing .dist-bar { height: 5px; }
+  body.printing-briefing .metric-meta { font-size: 9.5px; padding-top: 4px; gap: 1px; }
+  body.printing-briefing .status-chip { font-size: 9px; padding: 1px 6px; }
+
+  body.printing-briefing .followup-list { gap: 6px; }
+  body.printing-briefing .followup-chip { padding: 6px 9px; gap: 2px; }
+  body.printing-briefing .fu-name { font-size: 11.5px; }
+  body.printing-briefing .fu-goal { font-size: 10px; }
+  body.printing-briefing .fu-status { display: none; }
+
+  body.printing-briefing .insights { gap: 6px; }
+  body.printing-briefing .insight-card { padding: 7px 9px; }
+  body.printing-briefing .insight-title { font-size: 11.5px; }
+  body.printing-briefing .insight-text { font-size: 10px; margin: 2px 0; }
+  body.printing-briefing .insight-data { font-size: 9.5px; padding: 3px 6px; margin: 3px 0; }
+  body.printing-briefing .insight-action { font-size: 10px; }
+
+  body.printing-briefing .data-table { font-size: 10px; }
+  body.printing-briefing .data-table th,
+  body.printing-briefing .data-table td { padding: 4px 6px; }
+
+  /* דוח צבעים בהדפסה — ציפוף כדי להיכנס לרוחב העמוד */
+  .skills-meta { color: #5b6875; }
+  .skills-table { font-size: 10.5px; }
+  .skills-table td, .skills-table th { padding: 4px 5px; }
+  .skills-table .cell-metric { min-width: 0; padding: 2px 5px; }
+  .skills-table .skill-counts { font-size: 10px; }
+  .skills-table th.skill-th { min-width: 0; }
+  .skills-table .skills-name-col {
+    position: static;
+    background: #fff;
+    box-shadow: none;
+  }
+  .skills-table thead .skills-name-col { background: #e8eef4; }
+  .skills-table th.stage-th button { color: #16324f; }
+  .skills-table th.stage-th.stage-open { background: #f2f4f7; }
+  .skills-table th.skill-th { color: #5b6875; }
+  .skills-table td, .skills-table th.stage-th { border-right-color: #e4e8ee; }
+  .skills-summary-row td { background: #fafbfc; border-top-color: #d9dee5; }
+  .skill-counts { color: #6b7683; }
+  .sc-green  { color: #1e7b3c; }
+  .sc-yellow { color: #8a6100; }
+  .sc-red    { color: #b3261e; }
+  .coaching-skills strong { color: #16324f; }
+
+  .status-select {
+    border: none;
+    background: transparent !important;
+    color: #1d2733 !important;
+    appearance: none;
+    padding: 0;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* הדפסת דוח רגיל: הסתרת חלונות */
+  body:not(.printing-coaching) .modal-backdrop { display: none !important; }
+
+  /* הדפסת כרטיס חניכה בלבד */
+  body.printing-coaching .app-header,
+  body.printing-coaching .app-main,
+  body.printing-coaching .print-date,
+  body.printing-coaching #confirmBackdrop { display: none !important; }
+
+  body.printing-coaching .modal-backdrop {
+    position: static;
+    background: none;
+    backdrop-filter: none;
+    padding: 0;
+    animation: none;
+    overflow: visible;
+  }
+
+  body.printing-coaching .modal {
+    background: #fff;
+    border: none;
+    box-shadow: none;
+    max-width: none;
+    animation: none;
+  }
+
+  body.printing-coaching .modal-header {
+    border-radius: 0;
+    background: #fff;
+    color: #16324f;
+    border-bottom: 2px solid #16324f;
+  }
+  body.printing-coaching .modal-header h3 { color: #16324f; }
+  body.printing-coaching .modal-subtitle { color: #5b6875; }
+  body.printing-coaching .score-badge {
+    background: #fff;
+    color: #16324f;
+    border: 1px solid #16324f;
+    box-shadow: none;
+  }
+  body.printing-coaching .score-badge small { color: #5b6875; }
+  body.printing-coaching .coaching-item { background: #f2f4f7; border-color: #f2f4f7; }
+  body.printing-coaching .coaching-item p { color: #1d2733; }
+  body.printing-coaching .coaching-label { color: #16324f; }
+  body.printing-coaching .form-field { color: #16324f; }
+  body.printing-coaching .form-field input,
+  body.printing-coaching .form-field select,
+  body.printing-coaching .form-field textarea {
+    background: #fff;
+    color: #1d2733;
+    border-color: #d9dee5;
+  }
+  body.printing-coaching .trend-section h4 { color: #16324f; }
+  body.printing-coaching .trend-chart-title { color: #16324f; }
+  body.printing-coaching .trend-chart-title small { color: #5b6875; }
+  body.printing-coaching .trend-legend { color: #5b6875; }
+  body.printing-coaching .modal-footer { display: none; }
+
+  /* צבעי תרשים להדפסה */
+  .t-axis   { stroke: #d9dee5; }
+  .t-target { stroke: #16324f; opacity: 0.55; }
+  .t-val    { fill: #1d2733; }
+  .t-day    { fill: #5b6875; }
+  .t-missing { fill: #9aa5b1; }
+  .t-bar.bar-green  { fill: #1e7b3c; }
+  .t-bar.bar-yellow { fill: #d9a400; }
+  .t-bar.bar-red    { fill: #b3261e; }
+
+  /* ספארקליין בהדפסה — קו כהה, ללא זוהר ופעימה */
+  .spark-line { stroke: #16324f; opacity: 1; filter: none !important; }
+  .spark-dot { fill: #16324f; animation: none !important; }
+}
